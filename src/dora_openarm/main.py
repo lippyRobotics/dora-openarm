@@ -11,6 +11,7 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
+# Modified in 2026 by lippyRobotics students for a single OpenArm v1 right arm.
 
 """Node to control OpenArm."""
 
@@ -18,6 +19,7 @@ import argparse
 import dataclasses
 import enum
 import dora
+import math
 import openarm_driver
 import os
 import pathlib
@@ -42,14 +44,23 @@ class AlignState:
     step_limit: float = 0.001
 
 
-def _align(arm, state, new_position, name, threshold, trigger=None):
+def _align(
+    arm,
+    state,
+    new_position,
+    name,
+    threshold,
+    trigger=None,
+    gripper_threshold_deg=-5.0,
+):
     """Safety: Align OpenArm with the position."""
-    if trigger == "gripper":  # Check if gripper is active (threshold ~ -10 deg)
+    if trigger == "gripper":  # Check if gripper is active (default ~ -5 deg)
         gripper_position = new_position[-1]  # Last value is gripper's position
+        gripper_threshold = np.deg2rad(gripper_threshold_deg)
         if name == "right_arm":
-            is_gripping = gripper_position > np.deg2rad(-5)
+            is_gripping = gripper_position > gripper_threshold
         elif name == "left_arm":
-            is_gripping = gripper_position < np.deg2rad(5)
+            is_gripping = gripper_position < -gripper_threshold
         if not is_gripping:
             return False
 
@@ -229,6 +240,16 @@ def main():
         help="Alignment trigger: gripper (default: None)",
     )
     parser.add_argument(
+        "--align-gripper-threshold-deg",
+        default=-5.0,
+        help=(
+            "With --align-trigger gripper, the right gripper must be above "
+            "this angle [deg] to start aligning (the left one mirrors it) "
+            "(default: -5)."
+        ),
+        type=float,
+    )
+    parser.add_argument(
         "--align-threshold",
         default=0.1,
         help="Alignment threshold [rad] (default: 0.1)",
@@ -267,6 +288,12 @@ def main():
     args = parser.parse_args()
     if args.align_delta_limit <= 0.0:
         parser.error("--align-delta-limit must be positive")
+    if not math.isfinite(args.align_gripper_threshold_deg) or (
+        args.align_gripper_threshold_deg >= 0.0
+    ):
+        parser.error(
+            "--align-gripper-threshold-deg must be a negative number of degrees"
+        )
     node = dora.Node()
     name = f"{args.side}_arm"
     config = openarm_driver.Config(args.config)
@@ -392,6 +419,7 @@ def main():
                     name,
                     align_threshold,
                     trigger=args.align_trigger,
+                    gripper_threshold_deg=args.align_gripper_threshold_deg,
                 )
                 if is_aligned:
                     arm.send_position(new_position)

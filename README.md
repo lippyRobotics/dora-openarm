@@ -45,6 +45,7 @@ nodes:
 | `--config` | Path to the OpenArm configuration file. Default: `openarm_cell.yaml`. |
 | `--can-interface` | SocketCAN interface to use, overriding the one in the configuration file. Default: the configuration file's value. |
 | `--align-trigger` | Optional trigger for the initial alignment step. Supported value: `gripper`. |
+| `--align-gripper-threshold-deg` | With `--align-trigger gripper`, the right gripper angle in degrees above which alignment starts (left arm mirrored). Must be negative. Default: `-5`. |
 | `--align-threshold` | Alignment threshold in radians. Default: `0.1`. |
 | `--align-delta-limit` | Maximum joint delta per initial-alignment command in radians. Default: `0.001`. |
 | `--[no-]align` | Whether to align to incoming position commands after the arm starts. Default: enabled. |
